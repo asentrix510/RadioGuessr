@@ -15,10 +15,18 @@ export interface Coordinates {
   lng: number
 }
 
+export interface PlayerPin {
+  id: string
+  name: string
+  color: string
+  coords: Coordinates
+}
+
 export interface Globe3DProps {
   onLocationSelect?: (coordinates: Coordinates, locationName?: string) => void
   selectedLocation?: Coordinates | null
   actualLocation?: Coordinates | null
+  playerGuesses?: PlayerPin[]
   isRevealed?: boolean
   disabled?: boolean
   className?: string
@@ -53,6 +61,7 @@ export default function Globe3D({
   onLocationSelect,
   selectedLocation,
   actualLocation,
+  playerGuesses,
   isRevealed = false,
   disabled = false,
   className = '',
@@ -367,6 +376,7 @@ export default function Globe3D({
 
     let guessVec: THREE.Vector3 | null = null
 
+    // Single player selected guess
     if (selectedLocation) {
       guessVec = latLngToVector3(selectedLocation.lat, selectedLocation.lng, GLOBE_RADIUS)
       const pin = createPinMesh(0xffe600, 0x00f0ff)
@@ -375,6 +385,27 @@ export default function Globe3D({
       const normal = guessVec.clone().normalize()
       pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)
       pinsGroup.add(pin)
+    }
+
+    // Multiplayer player pins
+    if (playerGuesses && playerGuesses.length > 0) {
+      playerGuesses.forEach((p) => {
+        const pVec = latLngToVector3(p.coords.lat, p.coords.lng, GLOBE_RADIUS)
+        const hexColor = parseInt(p.color.replace('#', '0x'), 16) || 0x00f0ff
+        const pPin = createPinMesh(hexColor, hexColor)
+        pPin.position.copy(pVec)
+
+        const normal = pVec.clone().normalize()
+        pPin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)
+        pinsGroup.add(pPin)
+
+        // If revealed, draw arc to station
+        if (isRevealed && actualLocation) {
+          const actualVec = latLngToVector3(actualLocation.lat, actualLocation.lng, GLOBE_RADIUS)
+          const arc = createArcLine(pVec, actualVec)
+          arcGroup.add(arc)
+        }
+      })
     }
 
     if (isRevealed && actualLocation) {
@@ -399,7 +430,7 @@ export default function Globe3D({
         rotationVelocityRef.current = { x: 0, y: 0 }
       }
     }
-  }, [selectedLocation, actualLocation, isRevealed])
+  }, [selectedLocation, actualLocation, playerGuesses, isRevealed])
 
   // Extract accurate latitude and longitude from Three.js raycast intersection
   const getCoordinatesFromIntersect = (hit: THREE.Intersection): Coordinates => {

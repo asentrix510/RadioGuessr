@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import Globe3D, { type Coordinates } from './Globe3D'
+import Globe3D, { type Coordinates, type PlayerPin } from './Globe3D'
 import { MapPin, CheckCircle2, Navigation, AlertCircle } from 'lucide-react'
 import { identifyLocation } from '../../../lib/geoData'
 
-export type { Coordinates }
+export type { Coordinates, PlayerPin }
 
 export interface WorldMapProps {
   onGuessChange?: (coordinates: Coordinates | null) => void
   onGuessSubmit?: (coordinates: Coordinates) => void
   actualLocation?: Coordinates | null
+  playerGuesses?: PlayerPin[]
   isRevealed?: boolean
 }
 
@@ -16,6 +17,7 @@ export default function WorldMap({
   onGuessChange,
   onGuessSubmit,
   actualLocation,
+  playerGuesses,
   isRevealed = false,
 }: WorldMapProps) {
   const [guess, setGuess] = useState<Coordinates | null>(null)
@@ -67,6 +69,7 @@ export default function WorldMap({
           onLocationSelect={handleLocationSelect}
           selectedLocation={guess}
           actualLocation={actualLocation}
+          playerGuesses={playerGuesses}
           isRevealed={isRevealed || submitted}
           disabled={submitted || isRevealed}
         />

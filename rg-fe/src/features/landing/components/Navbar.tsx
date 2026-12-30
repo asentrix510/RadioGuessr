@@ -33,6 +33,13 @@ export default function Navbar() {
             FEATURES
           </a>
           <Link
+            to="/multiplayer"
+            className="font-mono text-xs font-bold text-[#ff3366] hover:text-white uppercase tracking-wider transition-colors flex items-center gap-1.5"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#ff3366] animate-pulse" />
+            <span>MULTIPLAYER</span>
+          </Link>
+          <Link
             to="/dashboard"
             className="font-mono text-xs font-bold text-gray-300 uppercase tracking-wider hover:text-[#a3e635] transition-colors"
           >

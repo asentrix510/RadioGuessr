@@ -4,6 +4,7 @@ import {
   Radio,
   LayoutDashboard,
   PlusCircle,
+  Users,
   History,
   Trophy,
   Home,
@@ -67,6 +68,20 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             >
               <PlusCircle className="w-4 h-4" />
               <span>START GAME</span>
+            </NavLink>
+
+            <NavLink
+              to="/multiplayer"
+              className={({ isActive }) =>
+                `border-2 border-black px-3.5 py-2.5 font-mono text-xs font-black uppercase tracking-wider flex items-center gap-2.5 transition-all shrink-0 ${
+                  isActive
+                    ? 'bg-[#ffe600] text-black shadow-neo'
+                    : 'bg-black/40 text-[#ff3366] hover:bg-[#ff3366] hover:text-white shadow-neo-sm'
+                }`
+              }
+            >
+              <Users className="w-4 h-4" />
+              <span>MULTIPLAYER</span>
             </NavLink>
 
             <NavLink

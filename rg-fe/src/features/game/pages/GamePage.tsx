@@ -14,12 +14,14 @@ import {
 
 import AudioPlayer from '../../audio/components/AudioPlayer'
 import WorldMap, { type Coordinates } from '../components/WorldMap'
+import HintDrawer from '../components/HintDrawer'
 import type { GameConfig } from '../../../types/game'
 import {
   getRandomStations,
   VERIFIED_STATIONS,
   type Station,
 } from '../../../data/stations'
+import { getStationHints } from '../../../data/hints'
 
 function calculateDistance(point1: Coordinates, point2: Coordinates): number {
   const earthRadius = 6371
@@ -70,6 +72,7 @@ export default function GamePage() {
   const [totalScore, setTotalScore] = useState(0)
   const [roundScores, setRoundScores] = useState<number[]>([])
   const [submittedGuess, setSubmittedGuess] = useState<Coordinates | null>(null)
+  const [unlockedHints, setUnlockedHints] = useState<number[]>([])
   const [gameFinished, setGameFinished] = useState(false)
 
   const totalRounds = Math.min(
@@ -83,13 +86,25 @@ export default function GamePage() {
   )
 
   const currentStation = matchStations[roundIndex] || matchStations[0] || VERIFIED_STATIONS[0]
+  const currentHints = getStationHints(currentStation)
+
+  const totalHintPenalty = currentHints
+    .filter((h) => unlockedHints.includes(h.level))
+    .reduce((acc, h) => acc + h.penalty, 0)
 
   const roundResult =
     submittedGuess !== null
       ? {
           distance: calculateDistance(submittedGuess, currentStation.coordinates),
-          score: calculateScore(
+          rawScore: calculateScore(
             calculateDistance(submittedGuess, currentStation.coordinates),
+          ),
+          penalty: totalHintPenalty,
+          score: Math.max(
+            0,
+            calculateScore(
+              calculateDistance(submittedGuess, currentStation.coordinates),
+            ) - totalHintPenalty,
           ),
         }
       : null
@@ -106,11 +121,18 @@ export default function GamePage() {
     }
   }, [gameFinished])
 
+  function handleUnlockHint(level: number) {
+    if (!unlockedHints.includes(level)) {
+      setUnlockedHints((prev) => [...prev, level])
+    }
+  }
+
   function handleNextRound() {
     if (!roundResult) return
     setTotalScore((prev) => prev + roundResult.score)
     setRoundScores((prev) => [...prev, roundResult.score])
     setSubmittedGuess(null)
+    setUnlockedHints([])
     setRoundIndex((prev) => prev + 1)
   }
 
@@ -127,6 +149,7 @@ export default function GamePage() {
     setTotalScore(0)
     setRoundScores([])
     setSubmittedGuess(null)
+    setUnlockedHints([])
     setGameFinished(false)
   }
 
@@ -343,6 +366,16 @@ export default function GamePage() {
           />
         </div>
 
+        {/* Tactical Intel / Clues Decoder Section */}
+        <div className="mt-6">
+          <HintDrawer
+            hints={currentHints}
+            unlockedLevels={unlockedHints}
+            onUnlockHint={handleUnlockHint}
+            disabled={Boolean(roundResult)}
+          />
+        </div>
+
         {/* Round Result Neo-Brutalist Drawer / Card */}
         {roundResult && (
           <section className="mt-8 border-[3px] border-black bg-[#161a23] p-6 sm:p-8 shadow-neo-xl animate-in fade-in slide-in-from-bottom-6 duration-300">
@@ -373,21 +406,35 @@ export default function GamePage() {
             </div>
 
             {/* Score & Distance Metrics */}
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className={`mt-6 grid grid-cols-1 gap-4 ${roundResult.penalty > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
               <div className="border-2 border-black bg-black p-5 shadow-neo-sm text-center">
                 <p className="font-mono text-xs font-bold text-gray-400 uppercase">
                   CALCULATED DISTANCE ERROR
                 </p>
-                <p className="mt-2 text-3xl sm:text-4xl font-mono font-black text-white">
+                <p className="mt-2 text-2xl sm:text-3xl font-mono font-black text-white">
                   {formatDistance(roundResult.distance)}
                 </p>
               </div>
 
+              {roundResult.penalty > 0 && (
+                <div className="border-2 border-black bg-black p-5 shadow-neo-sm text-center">
+                  <p className="font-mono text-xs font-bold text-[#ff3366] uppercase">
+                    INTEL DEDUCTIONS ({unlockedHints.length} HINTS)
+                  </p>
+                  <p className="mt-2 text-2xl sm:text-3xl font-mono font-black text-[#ff3366]">
+                    -{roundResult.penalty.toLocaleString()} PTS
+                  </p>
+                  <p className="text-[10px] font-mono text-gray-500 mt-1">
+                    Base: +{roundResult.rawScore.toLocaleString()} PTS
+                  </p>
+                </div>
+              )}
+
               <div className="border-2 border-black bg-black p-5 shadow-neo-sm text-center">
                 <p className="font-mono text-xs font-bold text-gray-400 uppercase">
-                  POINTS EARNED THIS ROUND
+                  NET POINTS EARNED
                 </p>
-                <p className="mt-2 text-3xl sm:text-4xl font-mono font-black text-[#a3e635]">
+                <p className="mt-2 text-2xl sm:text-3xl font-mono font-black text-[#a3e635]">
                   +{roundResult.score.toLocaleString()} PTS
                 </p>
               </div>
